@@ -721,18 +721,8 @@ export default function App() {
             className="relative group lg:sticky lg:top-12"
           >
             <div className="absolute -inset-2 bg-[#00FF00] border-2 border-black hidden group-hover:block transition-all"></div>
-            <div className="relative bg-white border-4 border-black p-2 rounded-[2rem] shadow-[12px_12px_0_0_#000] group-hover:shadow-[4px_4px_0_0_#000] transition-all overflow-hidden">
-              <img 
-                src="/profile.png" 
-                alt="Sanjith Anumola Profile" 
-                className="w-full aspect-square object-cover rounded-2xl hover:scale-105 transition-transform duration-500"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = "https://human-amaranth-iwiwiyea.edgeone.dev/file.png";
-                }}
-              />
-              
-              <div className="p-6 bg-white">
+            <div className="relative bg-white border-4 border-black p-6 rounded-[2rem] shadow-[12px_12px_0_0_#000] group-hover:shadow-[4px_4px_0_0_#000] transition-all overflow-hidden">
+              <div className="bg-white">
                 <div className="flex flex-col gap-4">
                   <div className="bg-[#00E5FF] border-4 border-black p-4 rounded-2xl shadow-[4px_4px_0_0_#000]">
                     <h3 className="text-xs uppercase tracking-widest font-black mb-1 text-black/75">Portfolio Milestone</h3>
