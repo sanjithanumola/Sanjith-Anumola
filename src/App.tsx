@@ -3,17 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Instagram, MapPin, Code2, Rocket, ExternalLink, Mail, 
-  Github, Phone, Bot, AtSign, Flame, Copy, Check, X 
+  Github, Phone, Bot, AtSign, Flame, Copy, Check, X, Search, Sparkles
 } from "lucide-react";
 import { SoloBotWidget } from "./components/SoloBot/SoloBotWidget";
 
 export default function App() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText("sanjith.anumola@gmail.com");
@@ -279,6 +280,132 @@ export default function App() {
     }
   ];
 
+  const { matchedProjects, relatedProjects } = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) {
+      return { matchedProjects: projects, relatedProjects: [] as typeof projects };
+    }
+
+    const synonyms: Record<string, string[]> = {
+      music: ["rhythm", "sound", "audio", "soundscape", "lyria"],
+      audio: ["music", "rhythm", "sound", "soundscape"],
+      sound: ["audio", "music", "rhythm", "soundscape"],
+      draw: ["canvas", "paint", "brush", "sketch", "pixel", "design", "flow"],
+      design: ["color", "font", "typography", "palette", "gradient", "pixel", "qr", "canvas", "motion"],
+      art: ["canvas", "pixel", "color", "symbol", "palette", "brush"],
+      science: ["periodic", "chemical", "elements", "physics", "x-ray", "anatomy", "solar"],
+      physics: ["motion", "kinetic", "gravity", "elastic", "spring", "chain", "sphere", "collision"],
+      motion: ["physics", "kinetic", "animation", "spring", "particles"],
+      game: ["games", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
+      games: ["game", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
+      ai: ["gemini", "smart", "intelligent", "assistant", "lexora", "pixel"],
+      chat: ["ai", "assistant", "lexora", "gemini"],
+      health: ["medical", "x-ray", "anatomy", "daily"],
+      medical: ["health", "x-ray", "anatomy", "scanner"],
+      photo: ["pixel", "editor", "image", "scanner"],
+      text: ["font", "typography", "symbol", "notes"],
+      code: ["os", "studio", "web", "css"],
+      puzzle: ["maze", "chess", "labyrinth", "tic"],
+      "3d": ["sphere", "solar", "craft", "soundscape", "block"],
+    };
+
+    const stopWords = new Set([
+      "a", "an", "and", "the", "for", "with", "to", "of", "in", "on", "your",
+      "interactive", "built", "application", "platform", "experience", "featuring",
+      "explore", "exploring", "dynamic", "custom", "web", "apps", "app"
+    ]);
+
+    const rawTokens = query.split(/[\s,.-]+/).filter(Boolean);
+    const expandedTokens = new Set<string>(rawTokens);
+    for (const token of rawTokens) {
+      if (token.length < 2) continue;
+      for (const [key, list] of Object.entries(synonyms)) {
+        if (key === token || (token.length >= 3 && (key.includes(token) || token.includes(key)))) {
+          list.forEach((syn) => expandedTokens.add(syn));
+        }
+      }
+    }
+
+    const scored = projects.map((project) => {
+      const nameLower = project.name.toLowerCase();
+      const descLower = project.description.toLowerCase();
+      const catLower = project.category.toLowerCase();
+      const combined = `${nameLower} ${descLower} ${catLower}`;
+
+      let directScore = 0;
+
+      if (nameLower === query) directScore += 120;
+      else if (nameLower.startsWith(query)) directScore += 90;
+      else if (nameLower.includes(query)) directScore += 70;
+
+      if (catLower === query || catLower.includes(query)) directScore += 45;
+      if (descLower.includes(query)) directScore += 40;
+
+      for (const token of rawTokens) {
+        if (nameLower.includes(token)) directScore += 28;
+        if (catLower.includes(token)) directScore += 18;
+        if (descLower.includes(token)) directScore += 14;
+      }
+
+      if (directScore === 0) {
+        for (const syn of expandedTokens) {
+          if (combined.includes(syn)) {
+            directScore += 8;
+          }
+        }
+      }
+
+      return { project, directScore };
+    });
+
+    const matches = scored
+      .filter((item) => item.directScore > 0)
+      .sort((a, b) => b.directScore - a.directScore)
+      .map((item) => item.project);
+
+    const matchedNames = new Set(matches.map((p) => p.name));
+    const matchedCategories = new Set(matches.map((p) => p.category));
+    const matchedKeywords = new Set<string>();
+
+    matches.forEach((p) => {
+      `${p.name} ${p.description}`
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 3 && !stopWords.has(w))
+        .forEach((w) => matchedKeywords.add(w));
+    });
+
+    const related = scored
+      .filter((item) => !matchedNames.has(item.project.name))
+      .map(({ project }) => {
+        let relatedScore = 0;
+        if (matchedCategories.has(project.category)) {
+          relatedScore += 15;
+        }
+        const words = `${project.name} ${project.description}`
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length > 3 && !stopWords.has(w));
+        for (const w of words) {
+          if (matchedKeywords.has(w)) relatedScore += 10;
+        }
+        for (const syn of expandedTokens) {
+          if (`${project.name} ${project.description} ${project.category}`.toLowerCase().includes(syn)) {
+            relatedScore += 6;
+          }
+        }
+        return { project, relatedScore };
+      })
+      .filter((item) => item.relatedScore > 0)
+      .sort((a, b) => b.relatedScore - a.relatedScore)
+      .slice(0, 4)
+      .map((item) => item.project);
+
+    return { matchedProjects: matches, relatedProjects: related };
+  }, [searchQuery]);
+
+  const isSearching = searchQuery.trim().length > 0;
+
   return (
     <div className="min-h-screen bg-[#FFF9ED] text-[#1A1A1A] font-sans selection:bg-[#FF3E81] selection:text-white">
       {/* Background Grid Pattern - subtle */}
@@ -357,43 +484,157 @@ export default function App() {
               <div className="h-[4px] flex-grow bg-black rounded-full hidden sm:block"></div>
             </div>
 
-            {/* Project Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {projects.map((project, idx) => (
-                <motion.div
-                  key={project.name}
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.05 }}
-                  className={`group relative overflow-hidden border-4 border-black p-6 rounded-[2rem] shadow-[6px_6px_0_0_#000] hover:shadow-[2px_2px_0_0_#000] hover:translate-x-1 hover:translate-y-1 transition-all flex flex-col justify-between min-h-[200px] ${project.color}`}
-                >
-                  <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
-                    <Rocket className="w-16 h-16 -rotate-12" />
-                  </div>
+            {/* Project Search Bar */}
+            <div className="flex flex-col gap-3">
+              <div className="relative flex items-center bg-white border-4 border-black rounded-2xl shadow-[6px_6px_0_0_#000] focus-within:shadow-[2px_2px_0_0_#000] focus-within:translate-x-1 focus-within:translate-y-1 transition-all">
+                <Search className="w-5 h-5 ml-4 text-black shrink-0 stroke-[2.75]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search projects (e.g. AI, games, physics, design, chess)..."
+                  aria-label="Search projects"
+                  className="w-full bg-transparent px-3.5 py-3.5 text-sm md:text-base font-bold text-[#1A1A1A] placeholder:text-gray-400 focus:outline-none"
+                />
+                {isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="mr-3 w-8 h-8 rounded-xl bg-[#FFD600] hover:bg-[#FF3E81] hover:text-white border-2 border-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4 stroke-[3]" />
+                  </button>
+                )}
+              </div>
 
-                  <div className="relative z-10 flex flex-col gap-1.5">
-                    <h4 className="text-xl md:text-2xl font-black uppercase leading-tight tracking-tight mb-1">
-                      {project.name}
-                    </h4>
-                    <p className="font-bold opacity-85 text-xs leading-relaxed max-w-sm">
-                      {project.description}
-                    </p>
-                  </div>
-
-                  <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
-                    <a
-                      href={project.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 bg-white text-black px-3.5 py-2 border-3 border-black rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-colors shadow-[2px_2px_0_0_#000]"
-                    >
-                      Visit <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </a>
-                  </div>
-                </motion.div>
-              ))}
+              {isSearching && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <p className="text-xs font-black uppercase tracking-wider text-black/75">
+                    Found {matchedProjects.length} {matchedProjects.length === 1 ? "match" : "matches"}
+                    {relatedProjects.length > 0 && ` + ${relatedProjects.length} related`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-xs font-black uppercase tracking-wider text-[#FF3E81] hover:underline cursor-pointer"
+                  >
+                    Show all {projects.length} projects
+                  </button>
+                </div>
+              )}
             </div>
+
+            {/* Project Grid */}
+            {matchedProjects.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {matchedProjects.map((project, idx) => (
+                  <motion.div
+                    key={project.name}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={isSearching ? { opacity: 1, y: 0 } : undefined}
+                    whileInView={!isSearching ? { opacity: 1, y: 0 } : undefined}
+                    viewport={!isSearching ? { once: true } : undefined}
+                    transition={{ delay: isSearching ? 0 : Math.min(idx * 0.04, 0.35), duration: 0.25 }}
+                    className={`group relative overflow-hidden border-4 border-black p-6 rounded-[2rem] shadow-[6px_6px_0_0_#000] hover:shadow-[2px_2px_0_0_#000] hover:translate-x-1 hover:translate-y-1 transition-all flex flex-col justify-between min-h-[200px] ${project.color}`}
+                  >
+                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
+                      <Rocket className="w-16 h-16 -rotate-12" />
+                    </div>
+
+                    <div className="relative z-10 flex flex-col gap-1.5">
+                      <h4 className="text-xl md:text-2xl font-black uppercase leading-tight tracking-tight mb-1">
+                        {project.name}
+                      </h4>
+                      <p className="font-bold opacity-85 text-xs leading-relaxed max-w-sm">
+                        {project.description}
+                      </p>
+                    </div>
+
+                    <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
+                      <a
+                        href={project.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 bg-white text-black px-3.5 py-2 border-3 border-black rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-colors shadow-[2px_2px_0_0_#000]"
+                      >
+                        Visit <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
+                      </a>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white border-4 border-black p-8 rounded-[2rem] shadow-[6px_6px_0_0_#000] text-center flex flex-col items-center gap-3">
+                <p className="text-lg font-black uppercase tracking-tight">
+                  No direct matches for &ldquo;{searchQuery}&rdquo;
+                </p>
+                <p className="text-xs font-bold text-gray-600 max-w-md">
+                  Try searching by project name, category (AI, games, apps), or keywords like physics, music, design, or puzzle.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="mt-1 bg-[#FFD600] text-black px-4 py-2 border-3 border-black rounded-xl font-black text-xs uppercase tracking-wider shadow-[3px_3px_0_0_#000] hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  Clear Search
+                </button>
+              </div>
+            )}
+
+            {/* Related Projects Section when searching */}
+            {isSearching && relatedProjects.length > 0 && (
+              <div className="flex flex-col gap-5 mt-2">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 bg-[#FFD600] text-black font-black text-xs uppercase px-3 py-1 rounded-full border-2 border-black shadow-[2px_2px_0_0_#000]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Related Projects
+                  </span>
+                  <div className="h-[3px] flex-grow bg-black/20 rounded-full"></div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {relatedProjects.map((project) => (
+                    <motion.div
+                      key={`related-${project.name}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className={`group relative overflow-hidden border-4 border-black p-6 rounded-[2rem] shadow-[6px_6px_0_0_#000] hover:shadow-[2px_2px_0_0_#000] hover:translate-x-1 hover:translate-y-1 transition-all flex flex-col justify-between min-h-[200px] ${project.color}`}
+                    >
+                      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity pointer-events-none">
+                        <Rocket className="w-16 h-16 -rotate-12" />
+                      </div>
+
+                      <div className="relative z-10 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <h4 className="text-xl md:text-2xl font-black uppercase leading-tight tracking-tight">
+                            {project.name}
+                          </h4>
+                          <span className="shrink-0 bg-white/90 text-black text-[9px] font-black uppercase px-2 py-0.5 rounded-md border-2 border-black">
+                            Related
+                          </span>
+                        </div>
+                        <p className="font-bold opacity-85 text-xs leading-relaxed max-w-sm">
+                          {project.description}
+                        </p>
+                      </div>
+
+                      <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
+                        <a
+                          href={project.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 bg-white text-black px-3.5 py-2 border-3 border-black rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-black hover:text-white transition-colors shadow-[2px_2px_0_0_#000]"
+                        >
+                          Visit <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
+                        </a>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Coming Soon Projects */}
             <div className="flex flex-col gap-6 mt-12 bg-[#FFD600]/10 border-4 border-dashed border-black p-6 md:p-8 rounded-[2.5rem]">
