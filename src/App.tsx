@@ -770,7 +770,7 @@ export default function App() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <a 
-                        href="https://www.threads.com/@sanjith.anumola_12" 
+                        href="https://www.threads.com/@i._.am._.sanjith" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 bg-white text-black p-2 rounded-xl border-2 border-black hover:rotate-1 transition-transform"
