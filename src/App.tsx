@@ -277,6 +277,14 @@ export default function App() {
       color: "bg-[#00CEC9]",
       description: "An interactive visual sandbox exploring dynamic physics simulations, gravity mechanics, elastic collisions, and organic particle motion.",
       category: "games"
+    },
+    {
+      name: "Pathshala AI",
+      link: "https://pathshala-ai-sooty.vercel.app/",
+      github: "https://github.com/sanjithanumola/pathshala-ai",
+      color: "bg-[#FF9F43]",
+      description: "An AI-powered learning and education platform designed to help students study smarter with interactive tutoring and guided explanations.",
+      category: "ai"
     }
   ];
 
@@ -298,7 +306,7 @@ export default function App() {
       motion: ["physics", "kinetic", "animation", "spring", "particles"],
       game: ["games", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
       games: ["game", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
-      ai: ["gemini", "smart", "intelligent", "assistant", "lexora", "pixel"],
+      ai: ["gemini", "smart", "intelligent", "assistant", "lexora", "pixel", "pathshala", "tutor"],
       chat: ["ai", "assistant", "lexora", "gemini"],
       health: ["medical", "x-ray", "anatomy", "daily"],
       medical: ["health", "x-ray", "anatomy", "scanner"],
@@ -307,6 +315,10 @@ export default function App() {
       code: ["os", "studio", "web", "css"],
       puzzle: ["maze", "chess", "labyrinth", "tic"],
       "3d": ["sphere", "solar", "craft", "soundscape", "block"],
+      study: ["learning", "education", "school", "tutor", "pathshala", "notes", "periodic"],
+      learning: ["study", "education", "school", "tutor", "pathshala", "science", "periodic"],
+      education: ["study", "learning", "school", "tutor", "pathshala", "science", "periodic"],
+      school: ["study", "learning", "education", "tutor", "pathshala", "notes"],
     };
 
     const stopWords = new Set([
