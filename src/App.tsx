@@ -285,6 +285,14 @@ export default function App() {
       color: "bg-[#FF9F43]",
       description: "An AI-powered learning and education platform designed to help students study smarter with interactive tutoring and guided explanations.",
       category: "ai"
+    },
+    {
+      name: "Marble Universe",
+      link: "https://marble-universe-plum.vercel.app",
+      github: "https://github.com/sanjithanumola/marble-universe",
+      color: "bg-[#A29BFE]",
+      description: "An interactive 3D marble physics universe exploring rolling dynamics, cosmic tracks, collisions, and playful gravity simulations.",
+      category: "games"
     }
   ];
 
@@ -302,10 +310,10 @@ export default function App() {
       design: ["color", "font", "typography", "palette", "gradient", "pixel", "qr", "canvas", "motion"],
       art: ["canvas", "pixel", "color", "symbol", "palette", "brush"],
       science: ["periodic", "chemical", "elements", "physics", "x-ray", "anatomy", "solar"],
-      physics: ["motion", "kinetic", "gravity", "elastic", "spring", "chain", "sphere", "collision"],
+      physics: ["motion", "kinetic", "gravity", "elastic", "spring", "chain", "sphere", "collision", "marble"],
       motion: ["physics", "kinetic", "animation", "spring", "particles"],
-      game: ["games", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
-      games: ["game", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock"],
+      game: ["games", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock", "marble"],
+      games: ["game", "play", "puzzle", "maze", "chess", "cricket", "tic", "minecraft", "laser", "rock", "marble"],
       ai: ["gemini", "smart", "intelligent", "assistant", "lexora", "pixel", "pathshala", "tutor"],
       chat: ["ai", "assistant", "lexora", "gemini"],
       health: ["medical", "x-ray", "anatomy", "daily"],
@@ -314,7 +322,8 @@ export default function App() {
       text: ["font", "typography", "symbol", "notes"],
       code: ["os", "studio", "web", "css"],
       puzzle: ["maze", "chess", "labyrinth", "tic"],
-      "3d": ["sphere", "solar", "craft", "soundscape", "block"],
+      "3d": ["sphere", "solar", "craft", "soundscape", "block", "marble", "universe"],
+      space: ["universe", "solar", "cosmic", "marble", "science"],
       study: ["learning", "education", "school", "tutor", "pathshala", "notes", "periodic"],
       learning: ["study", "education", "school", "tutor", "pathshala", "science", "periodic"],
       education: ["study", "learning", "school", "tutor", "pathshala", "science", "periodic"],
